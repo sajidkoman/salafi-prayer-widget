@@ -18,7 +18,7 @@ async function load() {
     throw e;
   }
 }
-function mins(t) { if (!t || !/^\\d{1,2}:\\d{2}$/.test(t)) return null; const [h,m]=t.split(':').map(Number); return h*60+m; }
+function mins(t) { if (typeof t !== 'string') return null; const match=t.trim().match(/^(\d{1,2}):(\d{2})$/); if(!match) return null; const h=Number(match[1]),m=Number(match[2]); return h<24 && m<60 ? h*60+m : null; }
 function mainEvent(row) { return [['Fajr',row.fajr_start],['Shuruq',row.shuruq],['Dhuhr',row.dhuhr_start],['Asr',row.asr_start],['Maghrib',row.maghrib],['Isha',row.isha_start]]; }
 function fmtCountdown(n) { const h=Math.floor(n/60),m=n%60; return h ? `${h}h ${m}m` : `${m}m`; }
 async function run() {
@@ -28,7 +28,7 @@ async function run() {
     const key=String(now.getDate()).padStart(2,'0'), row=d.days[key];
     if(!row || typeof row !== 'object') throw new Error(`No timetable row for day ${key}; JSON must contain a days dictionary keyed by zero-padded day`);
     const current=now.getHours()*60+now.getMinutes(), events=mainEvent(row).map(([n,t])=>({name:n,time:t,value:mins(t)})).filter(x=>x.value!==null);
-    if (!events.length) throw new Error('Today’s timetable row contains no valid prayer times');
+    if (!events.length) throw new Error(`No valid prayer times in day ${key}: ${JSON.stringify(row)}`);
     let next=events.find(x=>x.value>current); if(!next) next={...events[0],value:events[0].value+1440};
     const title=w.addText('SALAFI MASJID  ·  BIRMINGHAM'); title.font=Font.boldSystemFont(10); title.textColor=new Color(C.muted);
     w.addSpacer(8);
@@ -47,7 +47,7 @@ async function run() {
       w.addSpacer(5);
     }
     const foot=w.addText(`Updated ${d.updated_at ? new Date(d.updated_at).toLocaleDateString('en-GB') : '—'}`); foot.font=Font.systemFont(9); foot.textColor=new Color(C.muted);
-  } catch(e) { const t=w.addText(`Timetable unavailable\\n${String(e).slice(0,100)}`); t.textColor=new Color(C.red); t.font=Font.systemFont(12); }
+  } catch(e) { const t=w.addText(`Timetable unavailable\n${String(e).slice(0,120)}`); t.textColor=new Color(C.red); t.font=Font.systemFont(12); }
   w.refreshAfterDate=new Date(Date.now()+15*60*1000);
   if(config.runsInWidget) Script.setWidget(w); else await w.presentMedium();
   Script.complete();
