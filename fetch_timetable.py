@@ -16,6 +16,7 @@ OUT = Path(__file__).with_name('salafi_times.json')
 HEADERS = {'User-Agent': 'SalafiPrayerWidget/1.0 (personal timetable parser)'}
 MONTHS = {m.lower(): i for i,m in enumerate(('January February March April May June July August September October November December').split(),1)}
 TIME = r'(?:[01]?\d|2[0-3])[:.]\d{2}'
+WEEKDAY = r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\.?'
 
 def get(url):
     r=requests.get(url,headers=HEADERS,timeout=30); r.raise_for_status(); return r
@@ -46,33 +47,32 @@ def pdf_url(post_url):
 def norm(s):
     return re.sub(r'\s+',' ',s.replace('\u00a0',' ').replace('：',':').replace('.',':')).strip()
 def parse_pdf(data):
-    with pdfplumber.open(__import__('io').BytesIO(data)) as pdf:
-        text='\n'.join(p.extract_text(layout=False) or '' for p in pdf.pages)
-    text=norm(text)
-    # Table extraction is typically a sequence of date + named time columns. Require all dates and parse row-wise.
-    tokens=text.split()
-    # Normalize extracted row separators and collect rows by day number; PDF layouts may yield one line per day.
     rows=[]
     with pdfplumber.open(__import__('io').BytesIO(data)) as pdf:
         for page in pdf.pages:
             for line in (page.extract_text() or '').splitlines():
                 line=norm(line)
-                dm=re.match(r'^(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?\s+)?(\d{1,2})\b\s*(.*)$',line,re.I)
+                # The mosque PDF prefixes rows with abbreviated weekday labels (often with a dot),
+                # followed by the Gregorian day and Hijri day. Accept punctuation and spacing variants.
+                dm=re.match(rf'^\s*(?:{WEEKDAY}\s+)?(\d{{1,2}})\b\s*(.*)$',line,re.I)
                 if not dm: continue
+                day=int(dm.group(1))
+                if not 1 <= day <= 31: continue
                 times=re.findall(TIME,dm.group(2))
-                if len(times)>=5:
-                    rows.append((int(dm.group(1)),[x.replace('.',':') for x in times]))
+                if len(times)>=8:
+                    rows.append((day,[x.replace('.',':') for x in times]))
     if not rows:
         raise RuntimeError('Could not parse daily rows from PDF text; likely scanned/image PDF. Refusing to write incomplete data (OCR required).')
-    # PDF timetable's conventional order: Fajr start/jamaah, sunrise, Dhuhr start/jamaah, Asr start/jamaah, Maghrib, Isha start/jamaah.
+    fields=['fajr_start','fajr_jamaah','shuruq','dhuhr_start','dhuhr_jamaah','asr_start','asr_jamaah','maghrib','isha_start','isha_jamaah']
     result={}
     for day,ts in rows:
-        # require at least six prayer-period values; preserve variable jamaah columns as null when absent
-        fields=['fajr_start','fajr_jamaah','shuruq','dhuhr_start','dhuhr_jamaah','asr_start','asr_jamaah','maghrib','isha_start','isha_jamaah']
-        if len(ts)>=10: vals=dict(zip(fields,ts[:10]))
-        elif len(ts)>=8: # tolerate no jama'ah columns for Dhuhr/Asr, retain documented sequence best-effort
-            vals={'fajr_start':ts[0],'fajr_jamaah':ts[1],'shuruq':ts[2],'dhuhr_start':ts[3],'dhuhr_jamaah':None,'asr_start':ts[4],'asr_jamaah':None,'maghrib':ts[5],'isha_start':ts[6],'isha_jamaah':ts[7]}
-        else: continue
+        if len(ts)>=10:
+            vals=dict(zip(fields,ts[:10]))
+        else:
+            # Timetables without separate Dhuhr/Asr jama'ah columns have eight times.
+            vals={'fajr_start':ts[0],'fajr_jamaah':ts[1],'shuruq':ts[2],'dhuhr_start':ts[3],
+                  'dhuhr_jamaah':None,'asr_start':ts[4],'asr_jamaah':None,'maghrib':ts[5],
+                  'isha_start':ts[6],'isha_jamaah':ts[7]}
         result[f'{day:02d}']=vals
     if len(result)<25: raise RuntimeError(f'Only parsed {len(result)} days; expected a full monthly table. No output written.')
     return result
