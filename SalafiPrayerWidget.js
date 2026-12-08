@@ -37,7 +37,8 @@ async function run() {
     const n=w.addText(`NEXT  ${next.name.toUpperCase()}`); n.font=Font.boldSystemFont(11); n.textColor=new Color(C.teal);
     const cd=w.addText(`${next.time}  ·  in ${fmtCountdown((next.value-current+1440)%1440)}`); cd.font=Font.boldSystemFont(20); cd.textColor=new Color(C.mauve);
     w.addSpacer(8); w.addSpacer(1); w.addText('');
-    for(const [name,time] of events) {
+    for (const event of events) {
+      const name=event.name, time=event.time;
       const line=w.addStack(); line.layoutHorizontally();
       const label=line.addText(name); label.font=Font.mediumSystemFont(12); label.textColor=new Color(name===next.name?C.green:C.text);
       line.addSpacer();
