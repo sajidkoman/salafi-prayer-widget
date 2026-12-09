@@ -20,7 +20,7 @@ async function load() {
 }
 function mins(t, name) {
   if(typeof t!=='string') return null;
-  const m=t.trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
+  const m=t.trim().match(/^([0-9]{1,2}):([0-9]{2})$/); if(!m) return null;
   let h=Number(m[1]), minute=Number(m[2]); if(h>12||minute>=60||h<1) return null;
   if(name==='Asr'||name==='Maghrib'||name==='Isha') h=(h%12)+12;
   return h*60+minute;
