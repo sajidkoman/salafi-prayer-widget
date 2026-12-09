@@ -20,11 +20,9 @@ async function load() {
 }
 function mins(t, name) {
   if(typeof t!=='string') return null;
-  const m=t.trim().match(/^(\\d{1,2}):(\\d{2})$/); if(!m) return null;
+  const m=t.trim().match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
   let h=Number(m[1]), minute=Number(m[2]); if(h>12||minute>=60||h<1) return null;
-  // Timetable gives 12-hour clock values without AM/PM. Map prayer identity to local 24-hour time.
   if(name==='Asr'||name==='Maghrib'||name==='Isha') h=(h%12)+12;
-  else if(name==='Dhuhr') h=(h===12?12:h+0);
   return h*60+minute;
 }
 function mainEvent(row) { return [['Fajr','fajr_start'],['Shuruq','shuruq'],['Dhuhr','dhuhr_start'],['Asr','asr_start'],['Maghrib','maghrib'],['Isha','isha_start']].map(([name,key])=>({name,time:row[key],value:mins(row[key],name)})).filter(e=>e.value!==null); }
@@ -41,10 +39,8 @@ async function run(){
     const candidates=events.map(e=>({...e,date:makePrayerDate(now,e.value)}));let next=candidates.find(e=>e.date.getTime()>now.getTime());
     if(!next){const tomorrowKey=String(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getDate()).padStart(2,'0');const tomorrowRow=d.days[tomorrowKey];const tomorrowEvents=tomorrowRow&&typeof tomorrowRow==='object'?mainEvent(tomorrowRow):events;const first=tomorrowEvents[0];next={...first,date:makePrayerDate(now,first.value,1)};}
     const countdown=fmtRemaining(Math.max(0,next.date.getTime()-now.getTime()));
-    if(lockScreen){
-      if(inline){const t=w.addText(`${next.name} in ${countdown}`);t.font=Font.mediumSystemFont(13);t.textColor=new Color(C.text);t.lineLimit=1;}
-      else{const name=w.addText(next.name);name.font=Font.boldSystemFont(22);name.textColor=new Color(C.text);name.lineLimit=1;w.addSpacer(3);const detail=w.addText(`in ${countdown}`);detail.font=Font.mediumSystemFont(15);detail.textColor=new Color(C.teal);detail.lineLimit=1;}
-    }else{
+    if(lockScreen){if(inline){const t=w.addText(`${next.name} in ${countdown}`);t.font=Font.mediumSystemFont(13);t.textColor=new Color(C.text);t.lineLimit=1;}else{const name=w.addText(next.name);name.font=Font.boldSystemFont(22);name.textColor=new Color(C.text);name.lineLimit=1;w.addSpacer(3);const detail=w.addText(`in ${countdown}`);detail.font=Font.mediumSystemFont(15);detail.textColor=new Color(C.teal);detail.lineLimit=1;}}
+    else{
       const head=w.addStack();head.layoutHorizontally();const title=head.addText('WRIGHT STREET  ·  BIRMINGHAM');title.font=Font.boldSystemFont(compact?8:9);title.textColor=new Color(C.muted);title.lineLimit=1;
       w.addSpacer(compact?3:4);const date=w.addText(now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));date.font=Font.semiboldSystemFont(compact?11:12);date.textColor=new Color(C.text);w.addSpacer(compact?3:5);
       const nextLine=w.addStack();nextLine.layoutHorizontally();nextLine.centerAlignContent();const n=nextLine.addText(`NEXT ${next.name.toUpperCase()}`);n.font=Font.boldSystemFont(compact?9:10);n.textColor=new Color(C.teal);nextLine.addSpacer();const cd=nextLine.addText(`${fmtTime(next.date)} · ${countdown}`);cd.font=Font.boldSystemFont(compact?10:12);cd.textColor=new Color(C.mauve);w.addSpacer(compact?4:6);
@@ -52,7 +48,7 @@ async function run(){
       else{for(const e of events){const line=w.addStack();line.layoutHorizontally();line.centerAlignContent();const active=e.name===next.name;const label=line.addText(e.name);label.font=Font.semiboldSystemFont(10);label.textColor=new Color(active?C.green:C.text);line.addSpacer();const jamaah=e.name==='Shuruq'?null:row[e.name.toLowerCase()+'_jamaah'];const val=line.addText([e.time,jamaah].filter(Boolean).join('  /  '));val.font=Font.mediumSystemFont(10);val.textColor=new Color(active?C.green:C.muted);if(e!==events[events.length-1])w.addSpacer(2);}}
       const foot=w.addText(`Updated ${d.updated_at?new Date(d.updated_at).toLocaleDateString('en-GB'):'—'}`);foot.font=Font.systemFont(8);foot.textColor=new Color(C.muted);
     }
-  }catch(e){const message=e&&e.message?e.message:String(e);const t=w.addText(`Timetable unavailable\\n${message.slice(0,240)}`);t.textColor=new Color(C.red);t.font=Font.systemFont(11);}
+  }catch(e){const message=e&&e.message?e.message:String(e);const t=w.addText(`Timetable unavailable\n${message.slice(0,240)}`);t.textColor=new Color(C.red);t.font=Font.systemFont(11);}
   w.refreshAfterDate=new Date(Date.now()+15*60*1000);if(config.runsInWidget)Script.setWidget(w);else await w.presentMedium();Script.complete();
 }
 await run();
