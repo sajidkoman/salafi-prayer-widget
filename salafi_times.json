@@ -5,7 +5,7 @@
   "timezone": "Europe/London",
   "source_page": "https://www.wrightstreetmosque.com/december-2026-jumad-uth-thani-rajab-1448-prayer-timetable/",
   "source_pdf": "https://www.wrightstreetmosque.com/wp-content/uploads/2026/12/December-2026-TT.pdf",
-  "updated_at": "2026-12-19T10:50:00.795716+00:00",
+  "updated_at": "2026-12-19T19:17:39.650910+00:00",
   "days": {
     "20": {
       "fajr_start": "6:33",
@@ -20,15 +20,15 @@
       "isha_jamaah": "7:30"
     },
     "21": {
-      "fajr_start": "6:34",
-      "fajr_jamaah": "7:00",
-      "shuruq": "8:20",
-      "dhuhr_start": "12:08",
+      "fajr_start": "6:12",
+      "fajr_jamaah": "6:30",
+      "shuruq": "7:55",
+      "dhuhr_start": "11:57",
       "dhuhr_jamaah": "12:30",
-      "asr_start": "1:47",
+      "asr_start": "1:41",
       "asr_jamaah": "2:30",
-      "maghrib": "4:03",
-      "isha_start": "5:48",
+      "maghrib": "3:59",
+      "isha_start": "5:43",
       "isha_jamaah": "7:30"
     },
     "22": {
@@ -119,18 +119,6 @@
       "fajr_start": "6:21",
       "fajr_jamaah": "6:45",
       "shuruq": "8:06",
-      "dhuhr_start": "12:00",
-      "dhuhr_jamaah": "12:30",
-      "asr_start": "1:39",
-      "asr_jamaah": "2:15",
-      "maghrib": "3:55",
-      "isha_start": "5:40",
-      "isha_jamaah": "7:30"
-    },
-    "01": {
-      "fajr_start": "6:22",
-      "fajr_jamaah": "6:45",
-      "shuruq": "8:07",
       "dhuhr_start": "12:00",
       "dhuhr_jamaah": "12:30",
       "asr_start": "1:39",
