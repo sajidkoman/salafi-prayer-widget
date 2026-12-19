@@ -16,7 +16,7 @@ OUT = Path(__file__).with_name('salafi_times.json')
 HEADERS = {'User-Agent': 'SalafiPrayerWidget/1.0 (personal timetable parser)'}
 MONTHS = {m.lower(): i for i,m in enumerate(('January February March April May June July August September October November December').split(),1)}
 TIME = r'(?:[01]?\d|2[0-3])[:.]\d{2}'
-WEEKDAY = r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\.?'
+WEEKDAY = r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?'
 
 def get(url):
     r=requests.get(url,headers=HEADERS,timeout=30); r.raise_for_status(); return r
@@ -45,22 +45,24 @@ def pdf_url(post_url):
     return links[0]
 
 def norm(s):
-    return re.sub(r'\s+',' ',s.replace('\u00a0',' ').replace('：',':').replace('.',':')).strip()
+    # Keep periods intact: they may delimit abbreviated weekdays (e.g. Sat.).
+    return re.sub(r'\s+',' ',s.replace('\u00a0',' ').replace('：',':')).strip()
 def parse_pdf(data):
     rows=[]
     with pdfplumber.open(__import__('io').BytesIO(data)) as pdf:
         for page in pdf.pages:
             for line in (page.extract_text() or '').splitlines():
                 line=norm(line)
-                # The mosque PDF prefixes rows with abbreviated weekday labels (often with a dot),
-                # followed by the Gregorian day and Hijri day. Accept punctuation and spacing variants.
-                dm=re.match(rf'^\s*(?:{WEEKDAY}\s+)?(\d{{1,2}})\b\s*(.*)$',line,re.I)
+                # Rows contain weekday, Gregorian day, then Hijri day, followed by prayer times.
+                # Capture both dates explicitly; only the Gregorian day is the JSON lookup key.
+                dm=re.match(rf'^\s*(?:{WEEKDAY}[.,]?\s+)?(\d{{1,2}})\s+(\d{{1,2}})\b\s*(.*)$',line,re.I)
                 if not dm: continue
-                day=int(dm.group(1))
-                if not 1 <= day <= 31: continue
-                times=re.findall(TIME,dm.group(2))
+                gregorian_day=int(dm.group(1))
+                hijri_day=int(dm.group(2))
+                if not 1 <= gregorian_day <= 31 or not 1 <= hijri_day <= 30: continue
+                times=re.findall(TIME,dm.group(3))
                 if len(times)>=8:
-                    rows.append((day,[x.replace('.',':') for x in times]))
+                    rows.append((gregorian_day,[x.replace('.',':') for x in times]))
     if not rows:
         raise RuntimeError('Could not parse daily rows from PDF text; likely scanned/image PDF. Refusing to write incomplete data (OCR required).')
     fields=['fajr_start','fajr_jamaah','shuruq','dhuhr_start','dhuhr_jamaah','asr_start','asr_jamaah','maghrib','isha_start','isha_jamaah']
