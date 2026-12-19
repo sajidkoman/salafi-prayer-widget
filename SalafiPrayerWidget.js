@@ -34,15 +34,24 @@ async function run(){
   const w=new ListWidget();w.backgroundColor=new Color(C.bg);const compact=config.widgetFamily==='small';const family=config.widgetFamily||'';
   const lockScreen=args.widgetParameter==='lockscreen'||family.startsWith('accessory');const inline=family==='accessoryInline';w.setPadding(lockScreen?8:(compact?9:11),lockScreen?10:(compact?10:14),lockScreen?8:(compact?8:11),lockScreen?10:(compact?10:14));
   try{
-    const d=await load(),now=new Date(),key=String(now.getDate()).padStart(2,'0'),row=d.days[key];if(!row||typeof row!=='object'||Array.isArray(row))throw new Error(`No timetable row for day ${key}`);
+    const d=await load(),now=new Date();
+    // After 20:00, show tomorrow's complete timetable. Date arithmetic handles month/year rollover.
+    const showTomorrow=now.getHours()>=20;
+    const displayDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(showTomorrow?1:0));
+    const key=String(displayDate.getDate()).padStart(2,'0'),row=d.days[key];
+    if(!row||typeof row!=='object'||Array.isArray(row))throw new Error(`No timetable row for day ${key}`);
     const events=mainEvent(row);if(!events.length)throw new Error(`No valid prayer times for day ${key}`);
-    const candidates=events.map(e=>({...e,date:makePrayerDate(now,e.value)}));let next=candidates.find(e=>e.date.getTime()>now.getTime());
-    if(!next){const tomorrowKey=String(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getDate()).padStart(2,'0');const tomorrowRow=d.days[tomorrowKey];const tomorrowEvents=tomorrowRow&&typeof tomorrowRow==='object'?mainEvent(tomorrowRow):events;const first=tomorrowEvents[0];next={...first,date:makePrayerDate(now,first.value,1)};}
+    let next;
+    if(showTomorrow){next={...events[0],date:makePrayerDate(now,events[0].value,1)};}
+    else{
+      const candidates=events.map(e=>({...e,date:makePrayerDate(now,e.value)}));next=candidates.find(e=>e.date.getTime()>now.getTime());
+      if(!next){const tomorrowKey=String(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getDate()).padStart(2,'0');const tomorrowRow=d.days[tomorrowKey];const tomorrowEvents=tomorrowRow&&typeof tomorrowRow==='object'?mainEvent(tomorrowRow):events;const first=tomorrowEvents[0];next={...first,date:makePrayerDate(now,first.value,1)};}
+    }
     const countdown=fmtRemaining(Math.max(0,next.date.getTime()-now.getTime()));
     if(lockScreen){if(inline){const t=w.addText(`${next.name} in ${countdown}`);t.font=Font.mediumSystemFont(13);t.textColor=new Color(C.text);t.lineLimit=1;}else{const name=w.addText(next.name);name.font=Font.boldSystemFont(22);name.textColor=new Color(C.text);name.lineLimit=1;w.addSpacer(3);const detail=w.addText(`in ${countdown}`);detail.font=Font.mediumSystemFont(15);detail.textColor=new Color(C.teal);detail.lineLimit=1;}}
     else{
       const head=w.addStack();head.layoutHorizontally();const title=head.addText('WRIGHT STREET  ·  BIRMINGHAM');title.font=Font.boldSystemFont(compact?8:9);title.textColor=new Color(C.muted);title.lineLimit=1;
-      w.addSpacer(compact?3:4);const date=w.addText(now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));date.font=Font.semiboldSystemFont(compact?11:12);date.textColor=new Color(C.text);w.addSpacer(compact?3:5);
+      w.addSpacer(compact?3:4);const date=w.addText(displayDate.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}));date.font=Font.semiboldSystemFont(compact?11:12);date.textColor=new Color(C.text);w.addSpacer(compact?3:5);
       const nextLine=w.addStack();nextLine.layoutHorizontally();nextLine.centerAlignContent();const n=nextLine.addText(`NEXT ${next.name.toUpperCase()}`);n.font=Font.boldSystemFont(compact?9:10);n.textColor=new Color(C.teal);nextLine.addSpacer();const cd=nextLine.addText(`${fmtTime(next.date)} · ${countdown}`);cd.font=Font.boldSystemFont(compact?10:12);cd.textColor=new Color(C.mauve);w.addSpacer(compact?4:6);
       if(compact){for(let i=0;i<events.length;i+=2){const grid=w.addStack();grid.layoutHorizontally();grid.centerAlignContent();for(let j=i;j<Math.min(i+2,events.length);j++){const cell=grid.addStack();cell.layoutHorizontally();cell.centerAlignContent();const e=events[j],active=e.name===next.name;const label=cell.addText(e.name);label.font=Font.semiboldSystemFont(9);label.textColor=new Color(active?C.green:C.text);cell.addSpacer(3);const jamaah=e.name==='Shuruq'?null:row[e.name.toLowerCase()+'_jamaah'];const val=cell.addText([e.time,jamaah].filter(Boolean).join('/'));val.font=Font.mediumSystemFont(8);val.textColor=new Color(active?C.green:C.muted);if(j===i)grid.addSpacer(8);}if(i+2<events.length)w.addSpacer(3);}}
       else{for(const e of events){const line=w.addStack();line.layoutHorizontally();line.centerAlignContent();const active=e.name===next.name;const label=line.addText(e.name);label.font=Font.semiboldSystemFont(10);label.textColor=new Color(active?C.green:C.text);line.addSpacer();const jamaah=e.name==='Shuruq'?null:row[e.name.toLowerCase()+'_jamaah'];const val=line.addText([e.time,jamaah].filter(Boolean).join('  /  '));val.font=Font.mediumSystemFont(10);val.textColor=new Color(active?C.green:C.muted);if(e!==events[events.length-1])w.addSpacer(2);}}
