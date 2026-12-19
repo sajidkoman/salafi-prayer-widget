@@ -53,13 +53,12 @@ def parse_pdf(data):
         for page in pdf.pages:
             for line in (page.extract_text() or '').splitlines():
                 line=norm(line)
-                # Rows contain weekday, Gregorian day, then Hijri day, followed by prayer times.
-                # Capture both dates explicitly; only the Gregorian day is the JSON lookup key.
+                # PDF date columns are Hijri first, Gregorian second.
                 dm=re.match(rf'^\s*(?:{WEEKDAY}[.,]?\s+)?(\d{{1,2}})\s+(\d{{1,2}})\b\s*(.*)$',line,re.I)
                 if not dm: continue
-                gregorian_day=int(dm.group(1))
-                hijri_day=int(dm.group(2))
-                if not 1 <= gregorian_day <= 31 or not 1 <= hijri_day <= 30: continue
+                hijri_day=int(dm.group(1))
+                gregorian_day=int(dm.group(2))
+                if not 1 <= hijri_day <= 30 or not 1 <= gregorian_day <= 31: continue
                 times=re.findall(TIME,dm.group(3))
                 if len(times)>=8:
                     rows.append((gregorian_day,[x.replace('.',':') for x in times]))
